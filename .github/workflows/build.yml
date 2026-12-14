@@ -48,7 +48,11 @@ jobs:
         if: env.HAS_CERT != 'true'
         env:
           APPLE_SIGNING_IDENTITY: "-"   # ad-hoc: required to run at all on Apple silicon
-        run: npx tauri build --target universal-apple-darwin --bundles app,dmg
+        # Ad-hoc signatures have no Team ID, so the hardened runtime would refuse to load
+        # the bundled PDFium. It stays on for Developer ID builds.
+        run: >-
+          npx tauri build --target universal-apple-darwin --bundles app,dmg
+          --config '{"bundle":{"macOS":{"hardenedRuntime":false}}}'
       - name: Build, sign and notarize
         if: env.HAS_CERT == 'true'
         env:

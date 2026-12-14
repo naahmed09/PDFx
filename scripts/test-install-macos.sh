@@ -15,6 +15,13 @@ trap 'hdiutil detach "$TMP/mnt" >/dev/null 2>&1 || true' EXIT
 cp -R "$TMP/mnt/"*.app "$TMP/"
 APP="$(echo "$TMP"/*.app)"
 codesign --verify --deep --strict "$APP" 2>/dev/null || echo "note: the app is not signed"
+# Build machines may not enforce library validation, so the self-test alone can pass while
+# the app fails on a normal Mac. Ad-hoc plus hardened runtime cannot load PDFium there.
+SIGNATURE="$(codesign -dv --verbose=2 "$APP" 2>&1 || true)"
+echo "$SIGNATURE" | grep -E "flags=|Signature|TeamIdentifier" || true
+if echo "$SIGNATURE" | grep -Eq "flags=[^ ]*\(adhoc[^)]*runtime"; then
+  echo "ad-hoc signed app has the hardened runtime: PDFium would not load" >&2; exit 1
+fi
 set +e
 env -i HOME="$HOME" TMPDIR="${TMPDIR:-/tmp}" sandbox-exec -p "$NONET" "$APP/Contents/MacOS/pdfx" --selftest "$ROOT/tests/fixtures" "$TMP/report.txt"
 status=$?
