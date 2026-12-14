@@ -3,7 +3,8 @@
 param([Parameter(Mandatory)][string]$Installer)
 $ErrorActionPreference = "Stop"
 $root = Split-Path $PSScriptRoot
-$target = Join-Path $env:TEMP "pdfx-install-test"
+# Not under TEMP: it can be a shortened 8.3 path, which firewall rules reject.
+$target = Join-Path $env:SystemDrive "\pdfx-install-test"
 $p = Start-Process -FilePath $Installer -ArgumentList "/S", "/D=$target" -Wait -PassThru
 if ($p.ExitCode -ne 0) { throw "installer failed with $($p.ExitCode)" }
 foreach ($file in "pdfx.exe", "tesseract.exe", "pdfium.dll", "tessdata\eng.traineddata") {
