@@ -12,7 +12,7 @@ The core is Rust, the interface is Tauri 2 with plain TypeScript, and it works w
 | Windows (GitHub runner): `.exe` and `.msi` built; `.exe` installed, 16 feature checks with the app blocked by the firewall | Installing from the `.msi` |
 | | Pasting into Excel, Google Sheets and Word; native dialogs; drag and drop |
 
-Expect to fix a few things the first time the workflow runs. Use the checklist at the end for the rest.
+Use the checklist at the end for what has not been verified.
 
 ## Features
 
