@@ -5,12 +5,11 @@ The core is Rust, the interface is Tauri 2 with plain TypeScript, and it works w
 
 ## Status of this code
 
-| Verified on Linux x86-64 | Not yet verified |
+| Verified | Not yet verified |
 |---|---|
-| Core unit tests and 16 feature checks against the sample PDFs | Building on macOS or Windows |
-| 11 end-to-end window tests in a network namespace with no network | The `.dmg`, `.exe` and `.msi` installers |
-| Worker crash recovery | Signing and notarization |
-| `scripts/build-tesseract.sh` on Linux | The GitHub Actions workflow (never run) |
+| Linux: core tests, 16 feature checks, 11 window tests with no network, crash recovery | Signing with a Developer ID or Windows certificate, and notarization |
+| macOS (Apple silicon, GitHub runner): universal `.dmg` built, installed, 16 feature checks with networking denied | Running on an Intel Mac |
+| Windows (GitHub runner): `.exe` and `.msi` built; `.exe` installed, 16 feature checks with the app blocked by the firewall | Installing from the `.msi` |
 | | Pasting into Excel, Google Sheets and Word; native dialogs; drag and drop |
 
 Expect to fix a few things the first time the workflow runs. Use the checklist at the end for the rest.
