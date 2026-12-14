@@ -1,4 +1,4 @@
-# PDF Extractor
+# PDFx
 
 A desktop app (macOS and Windows) that opens a PDF and lets you copy or export everything in it.
 The core is Rust, the interface is Tauri 2 with plain TypeScript, and it works with no network.
@@ -109,12 +109,12 @@ Tauri signs the app, the bundled `libpdfium.dylib` and `tesseract`, submits to A
 ticket. Check the result:
 
 ```sh
-codesign --verify --deep --strict --verbose=2 "PDF Extractor.app"
-spctl -a -vv "PDF Extractor.app"
-xcrun stapler validate "PDF Extractor.app"
-xcrun notarytool submit "PDF Extractor_1.0.0_universal.dmg" --apple-id "$APPLE_ID" \
+codesign --verify --deep --strict --verbose=2 "PDFx.app"
+spctl -a -vv "PDFx.app"
+xcrun stapler validate "PDFx.app"
+xcrun notarytool submit "PDFx_1.0.0_universal.dmg" --apple-id "$APPLE_ID" \
   --password "$APPLE_PASSWORD" --team-id "$APPLE_TEAM_ID" --wait
-xcrun stapler staple "PDF Extractor_1.0.0_universal.dmg"
+xcrun stapler staple "PDFx_1.0.0_universal.dmg"
 ```
 
 The last two commands notarize the disk image itself, so it opens cleanly on an offline Mac.

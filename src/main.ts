@@ -88,7 +88,7 @@ async function loaded(info: DocInfo) {
   page = 0;
   panel.reset();
   panel.restricted = !info.permissions.can_extract;
-  document.title = `${info.file_name} – PDF Extractor`;
+  document.title = `${info.file_name} – PDFx`;
   $("empty").hidden = true;
   $("sheet").hidden = false;
   $("pagecount").textContent = `/ ${info.page_count}`;
