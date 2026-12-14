@@ -1,0 +1,12 @@
+{
+  "bundle": {
+    "externalBin": [
+      "binaries/tesseract"
+    ],
+    "resources": {
+      "resources/tessdata/eng.traineddata": "tessdata/eng.traineddata",
+      "resources/licenses": "licenses",
+      "binaries/pdfium.dll": "pdfium.dll"
+    }
+  }
+}

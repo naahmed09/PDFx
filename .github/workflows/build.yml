@@ -1,0 +1,109 @@
+name: build
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+
+jobs:
+  linux-tests:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - uses: dtolnay/rust-toolchain@stable
+      - name: System packages
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libgtk-3-dev librsvg2-dev webkit2gtk-driver xvfb xclip cmake
+      - run: cargo install tauri-driver --locked
+      - run: npm ci
+      - run: scripts/fetch-deps.sh linux-x64
+      - run: scripts/build-tesseract.sh vendor/tesseract/bin/tesseract
+      - name: Core tests
+        run: source scripts/env.sh && cargo test -p pdfx-core
+      - run: npm run build
+      - run: scripts/check-offline.sh
+      - name: UI tests with no network
+        run: sudo env "PATH=$PATH" "HOME=$HOME" "RUSTUP_HOME=$HOME/.rustup" "CARGO_HOME=$HOME/.cargo" scripts/offline-ui-test.sh
+
+  macos:
+    runs-on: macos-14
+    env:
+      HAS_CERT: ${{ secrets.APPLE_CERTIFICATE != '' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - uses: dtolnay/rust-toolchain@stable
+        with: { targets: "aarch64-apple-darwin,x86_64-apple-darwin" }
+      - run: npm ci
+      - run: scripts/fetch-deps.sh mac-univ
+      - run: scripts/prepare-bundle.sh macos
+      - name: Build unsigned
+        if: env.HAS_CERT != 'true'
+        env:
+          APPLE_SIGNING_IDENTITY: "-"   # ad-hoc: required to run at all on Apple silicon
+        run: npx tauri build --target universal-apple-darwin --bundles app,dmg
+      - name: Build, sign and notarize
+        if: env.HAS_CERT == 'true'
+        env:
+          APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
+          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_PASSWORD: ${{ secrets.APPLE_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: npx tauri build --target universal-apple-darwin --bundles app,dmg
+      - run: scripts/check-offline.sh
+      - name: Install from the dmg and test with networking denied
+        run: scripts/test-install-macos.sh target/universal-apple-darwin/release/bundle/dmg/*.dmg
+      - uses: actions/upload-artifact@v4
+        with:
+          name: macos-dmg
+          path: target/universal-apple-darwin/release/bundle/dmg/*.dmg
+          if-no-files-found: error
+
+  windows:
+    runs-on: windows-2022
+    env:
+      WINDOWS_CERTIFICATE: ${{ secrets.WINDOWS_CERTIFICATE }}
+    defaults:
+      run: { shell: bash }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - uses: dtolnay/rust-toolchain@stable
+      - run: npm ci
+      - run: scripts/fetch-deps.sh win-x64
+      - run: scripts/prepare-bundle.sh windows
+      - run: npx tauri build
+      - name: Sign installers
+        if: env.WINDOWS_CERTIFICATE != ''
+        shell: pwsh
+        env:
+          WINDOWS_CERTIFICATE: ${{ secrets.WINDOWS_CERTIFICATE }}
+          WINDOWS_CERTIFICATE_PASSWORD: ${{ secrets.WINDOWS_CERTIFICATE_PASSWORD }}
+        run: |
+          [IO.File]::WriteAllBytes("cert.pfx", [Convert]::FromBase64String($env:WINDOWS_CERTIFICATE))
+          $tool = Get-ChildItem "C:\Program Files (x86)\Windows Kits\10\bin\*\x64\signtool.exe" | Select-Object -Last 1
+          Get-ChildItem target\release\bundle\nsis\*.exe, target\release\bundle\msi\*.msi | ForEach-Object {
+            & $tool sign /f cert.pfx /p $env:WINDOWS_CERTIFICATE_PASSWORD /fd SHA256 /tr http://timestamp.digicert.com /td SHA256 $_.FullName
+            if ($LASTEXITCODE -ne 0) { throw "signing failed" }
+          }
+          Remove-Item cert.pfx
+      - name: Install and test with the app's network access blocked
+        shell: pwsh
+        run: scripts\test-install-windows.ps1 (Get-ChildItem target\release\bundle\nsis\*-setup.exe).FullName
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-installers
+          path: |
+            target/release/bundle/nsis/*.exe
+            target/release/bundle/msi/*.msi
+          if-no-files-found: error

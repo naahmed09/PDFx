@@ -1,0 +1,12 @@
+{
+  "compilerOptions": {
+    "target": "es2021",
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "strict": true,
+    "noUnusedLocals": true,
+    "lib": ["es2021", "dom", "dom.iterable", "esnext.disposable"],
+    "types": ["vite/client"]
+  },
+  "include": ["src"]
+}

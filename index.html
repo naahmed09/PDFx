@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PDF Extractor</title>
+  <link rel="stylesheet" href="/src/styles.css">
+</head>
+<body>
+  <header id="toolbar">
+    <button id="open" title="Open a PDF">Open…</button>
+    <span class="group">
+      <button id="prev" title="Previous page">‹</button>
+      <input id="pageno" inputmode="numeric" size="4" aria-label="Page number">
+      <span id="pagecount">/ 0</span>
+      <button id="next" title="Next page">›</button>
+    </span>
+    <span class="group">
+      <button id="zoomout" title="Zoom out">−</button>
+      <button id="zoomin" title="Zoom in">+</button>
+    </span>
+    <button id="region" title="Drag a box to copy or save part of the page" aria-pressed="false">Select region</button>
+    <button id="ocr" title="Recognize text on this page">OCR page</button>
+    <input id="search" type="search" placeholder="Search document" aria-label="Search document">
+    <span class="spacer"></span>
+    <button id="copysel">Copy selected</button>
+    <select id="format" aria-label="Export format">
+      <option value="zip">ZIP (everything + manifest)</option>
+      <option value="txt">TXT</option>
+      <option value="md">Markdown</option>
+      <option value="json">JSON</option>
+      <option value="csv">CSV</option>
+      <option value="xlsx">XLSX</option>
+      <option value="png">PNG images</option>
+      <option value="jpeg">JPEG images</option>
+      <option value="original">Original images and files</option>
+    </select>
+    <button id="exportsel">Export selected</button>
+    <button id="exportall" class="primary">Export all</button>
+  </header>
+  <div id="progress" hidden>
+    <progress id="bar" max="1" value="0"></progress>
+    <span id="progresstext"></span>
+    <button id="cancel">Cancel</button>
+  </div>
+  <button id="problems" hidden></button>
+  <main>
+    <nav id="thumbs" aria-label="Page thumbnails"></nav>
+    <section id="viewer">
+      <div id="empty"><h1>Drop a PDF here</h1><p>or press the Open button. Everything stays on this computer.</p></div>
+      <div id="sheet" hidden>
+        <img id="pageimg" alt="">
+        <div id="textlayer"></div>
+        <div id="box" hidden></div>
+      </div>
+      <div id="regionmenu" hidden>
+        <button data-act="copy">Copy PNG</button>
+        <button data-act="save">Save PNG…</button>
+        <button data-act="table">Detect table</button>
+        <button data-act="close">Close</button>
+      </div>
+    </section>
+    <aside>
+      <div id="tabs" role="tablist"></div>
+      <div id="panel" role="tabpanel"></div>
+    </aside>
+  </main>
+  <dialog id="password">
+    <form method="dialog">
+      <h2>Password needed</h2>
+      <p id="passwordmsg"></p>
+      <input id="passwordinput" type="password" autocomplete="off" aria-label="Password">
+      <menu><button value="cancel">Cancel</button><button value="ok" class="primary">Open</button></menu>
+    </form>
+  </dialog>
+  <div id="toast" role="status" hidden></div>
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>
