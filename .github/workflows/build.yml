@@ -48,6 +48,7 @@ jobs:
         if: env.HAS_CERT != 'true'
         env:
           APPLE_SIGNING_IDENTITY: "-"   # ad-hoc: required to run at all on Apple silicon
+          CI: "false"   # with CI=true Tauri skips laying out the .dmg window
         # Ad-hoc signatures have no Team ID, so the hardened runtime would refuse to load
         # the bundled PDFium. It stays on for Developer ID builds.
         run: >-
@@ -62,6 +63,7 @@ jobs:
           APPLE_ID: ${{ secrets.APPLE_ID }}
           APPLE_PASSWORD: ${{ secrets.APPLE_PASSWORD }}
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          CI: "false"
         run: npx tauri build --target universal-apple-darwin --bundles app,dmg
       - run: scripts/check-offline.sh
       - name: Install from the dmg and test with networking denied

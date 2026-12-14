@@ -57,7 +57,13 @@
     },
     "macOS": {
       "minimumSystemVersion": "11.0",
-      "hardenedRuntime": true
+      "hardenedRuntime": true,
+      "dmg": {
+        "background": "dmg/background.png",
+        "windowSize": { "width": 660, "height": 400 },
+        "appPosition": { "x": 180, "y": 215 },
+        "applicationFolderPosition": { "x": 480, "y": 215 }
+      }
     }
   }
 }

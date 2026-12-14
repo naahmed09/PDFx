@@ -12,6 +12,11 @@ if sandbox-exec -p "$NONET" curl -sS -m 10 https://github.com >/dev/null 2>&1; t
 fi
 hdiutil attach "$DMG" -nobrowse -readonly -mountpoint "$TMP/mnt"
 trap 'hdiutil detach "$TMP/mnt" >/dev/null 2>&1 || true' EXIT
+# .DS_Store holds the window layout. It is missing if the Finder step was skipped.
+for f in .DS_Store .background/background.png; do
+  [ -e "$TMP/mnt/$f" ] || { echo "the .dmg window was not laid out: $f is missing" >&2; exit 1; }
+done
+echo "installer window layout present"
 cp -R "$TMP/mnt/"*.app "$TMP/"
 APP="$(echo "$TMP"/*.app)"
 codesign --verify --deep --strict "$APP" 2>/dev/null || echo "note: the app is not signed"
