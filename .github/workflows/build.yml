@@ -32,7 +32,7 @@ jobs:
         run: sudo env "PATH=$PATH" "HOME=$HOME" "RUSTUP_HOME=$HOME/.rustup" "CARGO_HOME=$HOME/.cargo" scripts/offline-ui-test.sh
 
   macos:
-    runs-on: macos-14
+    runs-on: macos-15
     env:
       HAS_CERT: ${{ secrets.APPLE_CERTIFICATE != '' }}
     steps:
