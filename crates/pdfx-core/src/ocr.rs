@@ -16,21 +16,23 @@ pub struct Ocr {
 
 impl Ocr {
     /// Recognizes a grayscale page image. Returns text and word boxes in page points.
-    pub fn run(&self, image: &image::GrayImage, work_dir: &std::path::Path) -> Result<(String, Vec<Word>), String> {
+    /// `layout` is Tesseract's page segmentation mode.
+    pub fn run(&self, image: &image::GrayImage, work_dir: &std::path::Path, layout: u8) -> Result<(String, Vec<Word>), String> {
         let input = work_dir.join(format!("ocr-{}.pgm", std::process::id()));
         image.save_with_format(&input, image::ImageFormat::Pnm).map_err(|e| e.to_string())?;
-        let result = self.run_file(&input);
+        let result = self.run_file(&input, layout);
         let _ = std::fs::remove_file(&input);
         result
     }
 
-    fn run_file(&self, input: &std::path::Path) -> Result<(String, Vec<Word>), String> {
+    fn run_file(&self, input: &std::path::Path, layout: u8) -> Result<(String, Vec<Word>), String> {
         let mut cmd = Command::new(&self.program);
         cmd.arg(input)
             .arg("stdout")
             .arg("--tessdata-dir")
             .arg(&self.tessdata)
             .args(["-l", "eng", "--dpi", "300", "-c", "tessedit_create_tsv=1"])
+            .args(["--psm", &layout.to_string()])
             .env("OMP_THREAD_LIMIT", "1")
             .stdin(Stdio::null())
             .stdout(Stdio::piped())

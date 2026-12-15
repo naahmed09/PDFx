@@ -97,6 +97,9 @@ pub struct PageData {
     /// Words in reading order, used for the selectable overlay.
     pub words: Vec<Word>,
     pub source: TextSource,
+    /// Watermark text that was left out of `text` and the tables.
+    #[serde(default)]
+    pub watermark: String,
     /// The page looks like a scan.
     pub scanned: bool,
     pub images: Vec<ImageItem>,

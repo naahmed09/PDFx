@@ -23,6 +23,8 @@ Use the checklist at the end for what has not been verified.
 - **Region tool:** drag a box, then copy or save a 300 DPI PNG, or detect a table inside it.
 - **Tables:** ruled and borderless detection, with an editable preview.
 - **Metadata, bookmarks, links, annotations, form fields, attachments, fonts, signature details.**
+- **Watermarks** (light or see-through, diagonal or oversized) are left out of text and tables. On scans,
+  light gray is whitened before OCR, so very faint real text can be skipped. Check results against the page.
 - **OCR** (English) for scanned pages, labelled as OCR output. "Scan text" forces it on any page.
 - **Copy:** images paste as bitmaps; tables are put on the clipboard as HTML and tab-separated text.
 - **Export** selected or all: TXT, Markdown, JSON, CSV, XLSX, PNG, JPEG, original files, or a ZIP with

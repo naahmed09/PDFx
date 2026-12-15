@@ -11,3 +11,4 @@ pub mod sanitize;
 pub mod selftest;
 pub mod tables;
 pub mod worker;
+pub mod watermark;

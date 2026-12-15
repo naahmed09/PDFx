@@ -26,4 +26,4 @@ macro_rules! checks {
     )+};
 }
 
-checks!(multicolumn, document_objects, search, scanned_pages_use_ocr, tables_are_detected_edited_and_exported, vector_region_renders_to_png, images_keep_format_resolution_and_transparency, clipboard_payloads, forms_are_read, rotated_pages, attachments_are_sanitized_and_signatures_listed, encrypted_files_need_the_password, copy_restrictions_are_respected, damaged_files_never_crash, every_export_format, large_documents_report_progress_and_cancel);
+checks!(multicolumn, document_objects, search, scanned_pages_use_ocr, watermarks_are_left_out, tables_are_detected_edited_and_exported, vector_region_renders_to_png, images_keep_format_resolution_and_transparency, clipboard_payloads, forms_are_read, rotated_pages, attachments_are_sanitized_and_signatures_listed, encrypted_files_need_the_password, copy_restrictions_are_respected, damaged_files_never_crash, every_export_format, large_documents_report_progress_and_cancel);

@@ -7,7 +7,7 @@ export interface Table { page: number; rect: Rect; method: string; rows: string[
 export interface Failure { page: number | null; what: string; error: string }
 export interface PageData {
   index: number; width: number; height: number; text: string; words: Word[];
-  source: "none" | "pdf" | "ocr"; scanned: boolean; images: ImageItem[]; tables: Table[]; failures: Failure[];
+  source: "none" | "pdf" | "ocr"; watermark: string; scanned: boolean; images: ImageItem[]; tables: Table[]; failures: Failure[];
 }
 export interface DocInfo {
   file_name: string; page_count: number; page_sizes: [number, number][];

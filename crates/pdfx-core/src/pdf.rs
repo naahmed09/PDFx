@@ -4,6 +4,7 @@ use crate::layout::{self, Glyph};
 use crate::model::*;
 use crate::ocr::Ocr;
 use crate::tables::{self, Line};
+use crate::watermark::{self, Style};
 use image::DynamicImage;
 use pdfium_render::prelude::*;
 use std::collections::HashSet;
@@ -185,11 +186,16 @@ impl Session {
         })
     }
 
-    fn glyphs(page: &PdfPage) -> Result<Vec<Glyph>, String> {
+    /// The page's characters, with any watermark text returned on its own.
+    fn glyphs(page: &PdfPage) -> Result<(Vec<Glyph>, String), String> {
         let tf = Self::transform(page)?;
         let text = page.text().map_err(|e| e.to_string())?;
         let mut out = Vec::new();
         let mut high: Option<u32> = None;
+        let mut sizes: Vec<f32> = text.chars().iter().filter(|c| !c.is_generated().unwrap_or(false)).map(|c| c.scaled_font_size().value).collect();
+        sizes.sort_by(f32::total_cmp);
+        let body_size = sizes.get(sizes.len() / 2).copied().unwrap_or(10.0).max(1.0);
+        let mut removed = String::new();
         for c in text.chars().iter() {
             let mut code = c.unicode_value();
             // Characters outside the basic plane arrive as UTF-16 surrogate pairs.
@@ -209,6 +215,19 @@ impl Session {
             if c.is_generated().unwrap_or(false) && ch != '\n' && ch != '\r' && !ch.is_whitespace() {
                 continue;
             }
+            if !ch.is_whitespace() {
+                let style = c.fill_color().ok().map(|k| Style {
+                    angle: c.angle_degrees().unwrap_or(0.0),
+                    size: c.scaled_font_size().value,
+                    color: (k.red(), k.green(), k.blue(), k.alpha()),
+                });
+                if style.is_some_and(|s| watermark::is_watermark(s, body_size)) {
+                    removed.push(ch);
+                    continue;
+                }
+            } else {
+                removed.push(' ');
+            }
             let rect = match c.loose_bounds() {
                 Ok(b) => {
                     let a = tf(b.left().value, b.bottom().value);
@@ -220,7 +239,7 @@ impl Session {
             };
             out.push(Glyph { ch, rect });
         }
-        Ok(out)
+        Ok((out, watermark::label(&removed)))
     }
 
     /// Straight path segments, used to find ruled tables.
@@ -380,10 +399,11 @@ impl Session {
         };
         self.integrity(index, &mut data.failures);
 
-        let glyphs = Self::glyphs(&page).unwrap_or_else(|e| {
+        let (glyphs, mark) = Self::glyphs(&page).unwrap_or_else(|e| {
             data.failures.push(Failure::new(Some(index), "text", e));
-            Vec::new()
+            Default::default()
         });
+        data.watermark = mark;
         (data.text, data.words) = layout::reading_order(&glyphs);
         if !data.words.is_empty() {
             data.source = TextSource::Pdf;
@@ -403,7 +423,7 @@ impl Session {
 
         if force_ocr || data.scanned {
             match ocr {
-                Some(engine) => match self.bitmap(&page, crate::ocr::DPI / 72.0).and_then(|img| engine.run(&img.into_luma8(), &self.out)) {
+                Some(engine) => match self.bitmap(&page, crate::ocr::DPI / 72.0).and_then(|img| self.recognize(engine, img.into_luma8(), index)) {
                     Ok((text, words)) => {
                         if !words.is_empty() {
                             data.text = text;
@@ -428,10 +448,24 @@ impl Session {
         data
     }
 
+    /// OCR with watermarks whitened out. A page that looks tabular is read a second time
+    /// with another layout setting, which finds the lone letters (grades) the first misses.
+    fn recognize(&self, engine: &Ocr, mut image: image::GrayImage, page: u32) -> Result<(String, Vec<Word>), String> {
+        watermark::whiten(&mut image);
+        let (mut text, mut words) = engine.run(&image, &self.out, 3)?;
+        if !tables::detect(&word_glyphs(&words), &[], &words, page).is_empty() {
+            let (_, second) = engine.run(&image, &self.out, 4)?;
+            if watermark::add_missing(&mut words, second) > 0 {
+                (text, words) = layout::reading_order(&word_glyphs(&words));
+            }
+        }
+        Ok((text, words))
+    }
+
     /// Table inside a box drawn by the user.
     pub fn table_in(&self, index: u32, region: Rect, known: &[Word]) -> Result<Table, String> {
         let page = self.page(index)?;
-        let mut glyphs = Self::glyphs(&page)?;
+        let mut glyphs = Self::glyphs(&page)?.0;
         let mut words = layout::reading_order(&glyphs).1;
         if words.is_empty() {
             words = known.to_vec();

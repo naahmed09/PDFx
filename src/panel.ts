@@ -123,7 +123,8 @@ export class Panel {
     for (const p of pages) {
       const title = el("span", {}, `Page ${p.index + 1} `);
       if (p.source === "ocr") title.append(el("span", { className: "badge", textContent: "OCR output" }));
-      this.root.append(this.item({ kind: "text", page: p.index, index: 0 }, title, el("pre", { textContent: p.text || "(no text found)" })));
+      const note = p.watermark ? [el("div", { className: "muted", textContent: `Watermark left out: ${p.watermark}` })] : [];
+      this.root.append(this.item({ kind: "text", page: p.index, index: 0 }, title, ...note, el("pre", { textContent: p.text || "(no text found)" })));
     }
   }
 

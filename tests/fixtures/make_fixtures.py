@@ -186,6 +186,31 @@ def large():
         c.showPage()
     c.save()
 
-for make in (multicolumn, scanned, tables, images, forms, attachments, encrypted, rotated, corrupted, large):
+def watermarked():
+    """A made-up transcript under a diagonal watermark, as text and as a scan."""
+    rows = [("Course", "Title", "Credits", "Grade"), ("BIO 101", "General Biology", "4", "A"),
+            ("MATH 151", "Calculus One", "5", "A-"), ("ENGL 102", "College Writing", "3", "B"),
+            ("HIST 201", "World History", "3", "A")]
+    c = new("watermark.pdf")
+    c.setFont("Helvetica-Bold", 16); c.drawString(72, H - 72, "Sample State University")
+    c.setFont("Helvetica", 11); c.drawString(72, H - 92, "Student: Test Person   Term: Fall 2026")
+    for i, row in enumerate(rows):
+        for x, text in zip((78, 178, 378, 458), row):
+            c.drawString(x, H - 144 - 22 * i, text)
+    for k in range(len(rows) + 1):
+        c.line(72, H - 130 - 22 * k, 520, H - 130 - 22 * k)
+    for x in (72, 172, 372, 452, 520):
+        c.line(x, H - 130, x, H - 130 - 22 * len(rows))
+    c.translate(W / 2, H / 2); c.rotate(52)
+    c.setFillColorRGB(.5, .5, .5); c.setFillAlpha(.3); c.setFont("Helvetica-Bold", 52)
+    c.drawCentredString(0, 0, "UNOFFICIAL TRANSCRIPT")
+    c.save()
+    subprocess.run(["pdftoppm", "-r", "200", "-png", "-singlefile", path("watermark.pdf"), path("wm-tmp")], check=True)
+    c = canvas.Canvas(path("watermark-scan.pdf"), pagesize=letter, invariant=1)
+    c.drawImage(ImageReader(path("wm-tmp.png")), 0, 0, W, H)
+    c.save()
+    os.remove(path("wm-tmp.png"))
+
+for make in (watermarked, multicolumn, scanned, tables, images, forms, attachments, encrypted, rotated, corrupted, large):
     make()
 print("fixtures written to", OUT)

@@ -110,6 +110,20 @@ pub fn scanned_pages_use_ocr(env: &Env) -> Result<(), String> {
     Ok(())
 }
 
+pub fn watermarks_are_left_out(env: &Env) -> Result<(), String> {
+    for (file, source) in [("watermark.pdf", TextSource::Pdf), ("watermark-scan.pdf", TextSource::Ocr)] {
+        let e = env.all(file)?;
+        let p = e.page(0, false)?;
+        ensure!(p.source == source, "{file}: {:?} {:?}", p.source, p.failures);
+        ensure!(!p.text.contains("UNOFFICIAL") && !p.text.contains("TRANSCRIPT"), "{file}: watermark in text:\n{}", p.text);
+        ensure!(source == TextSource::Ocr || p.watermark == "UNOFFICIAL TRANSCRIPT", "{file}: watermark not reported: {:?}", p.watermark);
+        let rows = &p.tables.first().ok_or_else(|| format!("{file}: no table:\n{}", p.text))?.rows;
+        let grades: Vec<&str> = rows.iter().filter_map(|r| r.last().map(String::as_str)).collect();
+        ensure!(grades == ["Grade", "A", "A-", "B", "A"], "{file}: grades: {rows:?}");
+    }
+    Ok(())
+}
+
 pub fn tables_are_detected_edited_and_exported(env: &Env) -> Result<(), String> {
     let e = env.all("tables.pdf")?;
     let p = e.page(0, false)?;
@@ -339,6 +353,7 @@ pub const CHECKS: &[(&str, Check)] = &[
     ("metadata, bookmarks, links, annotations, fonts", document_objects),
     ("search", search),
     ("OCR of scanned pages", scanned_pages_use_ocr),
+    ("watermarked pages", watermarks_are_left_out),
     ("tables: detect, edit, copy, export", tables_are_detected_edited_and_exported),
     ("vector region to PNG", vector_region_renders_to_png),
     ("images: format, resolution, transparency", images_keep_format_resolution_and_transparency),
