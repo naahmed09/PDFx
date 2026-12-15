@@ -41,7 +41,7 @@ function report(action: Promise<unknown>, done?: string) {
       if (result === null) return;
       const r = result as { failures?: unknown[]; missing_pages?: number[] } | undefined;
       const problems = (r?.failures?.length ?? 0) + (r?.missing_pages?.length ?? 0);
-      if (done) toast(problems ? `${done}, with ${problems} problem(s). See the Other tab or manifest.` : done);
+      if (done) toast(problems ? `${done}, with ${problems} problem(s). See the More tab or manifest.` : done);
       void showProblems();
     },
     (e) => toast(explain(e)),
@@ -90,6 +90,9 @@ async function loaded(info: DocInfo) {
   panel.restricted = !info.permissions.can_extract;
   document.title = `${info.file_name} – PDFx`;
   $("empty").hidden = true;
+  document.body.classList.remove("nodoc");
+  $("filename").textContent = info.file_name;
+  $("filename").title = info.file_name;
   $("sheet").hidden = false;
   $("pagecount").textContent = `/ ${info.page_count}`;
   // Start with the whole page width visible.
@@ -329,6 +332,23 @@ function setZoom(factor: number) {
 }
 
 $("open").onclick = () => void choose();
+$("openbig").onclick = () => void choose();
+
+function setExportMenu(open: boolean) {
+  $("exportmenu").hidden = !open;
+  $("exportbtn").setAttribute("aria-expanded", String(open));
+}
+$("exportbtn").onclick = () => setExportMenu($("exportmenu").hidden);
+window.addEventListener("pointerdown", (e) => {
+  if (!(e.target as Element).closest("#exportmenu, #exportbtn, #selexport")) setExportMenu(false);
+});
+window.addEventListener("keydown", (e) => e.key === "Escape" && setExportMenu(false));
+$("selclear").onclick = () => selection.clear();
+selection.onChange = (count) => {
+  $("selbar").hidden = count === 0;
+  $<HTMLButtonElement>("exportsel").disabled = count === 0;
+  $("selcount").textContent = `${count} selected`;
+};
 $("prev").onclick = () => void goTo(page - 1);
 $("next").onclick = () => void goTo(page + 1);
 $("zoomin").onclick = () => setZoom(1.2);
@@ -337,8 +357,15 @@ $("region").onclick = () => setRegionMode(!regionMode());
 $("cancel").onclick = () => void api.cancel();
 $("problems").onclick = () => panel.show("Other");
 $("copysel").onclick = copySelected;
-$("exportsel").onclick = () => exportItems(false);
-$("exportall").onclick = () => exportItems(true);
+$("exportsel").onclick = () => {
+  setExportMenu(false);
+  void exportItems(false);
+};
+$("selexport").onclick = () => setExportMenu(true);
+$("exportall").onclick = () => {
+  setExportMenu(false);
+  void exportItems(true);
+};
 $("ocr").onclick = () => {
   if (!doc) return;
   const target = page;

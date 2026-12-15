@@ -23,7 +23,7 @@ Use the checklist at the end for what has not been verified.
 - **Region tool:** drag a box, then copy or save a 300 DPI PNG, or detect a table inside it.
 - **Tables:** ruled and borderless detection, with an editable preview.
 - **Metadata, bookmarks, links, annotations, form fields, attachments, fonts, signature details.**
-- **OCR** (English) for scanned pages, labelled as OCR output. "OCR page" forces it on any page.
+- **OCR** (English) for scanned pages, labelled as OCR output. "Scan text" forces it on any page.
 - **Copy:** images paste as bitmaps; tables are put on the clipboard as HTML and tab-separated text.
 - **Export** selected or all: TXT, Markdown, JSON, CSV, XLSX, PNG, JPEG, original files, or a ZIP with
   `manifest.json` (SHA-256 of every file, problems, missing pages, `complete` flag).
@@ -157,7 +157,7 @@ Use a fresh VM with its network adapter removed, for Windows 10/11 and for macOS
 3. `multicolumn.pdf`: select text on the page; left column copies before right. Click bookmarks. Copy a link.
 4. `images.pdf`: copy one image and paste into Paint or Preview (check transparency); copy several into Word.
 5. `tables.pdf`: fix a cell, copy, paste into Excel and (on another machine) Google Sheets as cells.
-6. `tables.pdf`: use Select region on the red chart; copy and save the PNG.
+6. `tables.pdf`: use Select area on the red chart; copy and save the PNG.
 7. `scanned.pdf` shows the OCR label. `encrypted.pdf` opens with `secret`; `restricted.pdf` refuses to copy.
 8. `attachments.pdf`: save an attachment; confirm nothing ran.
 9. Export each format. Open the XLSX in Excel and the ZIP's manifest.
@@ -177,7 +177,7 @@ Use a fresh VM with its network adapter removed, for Windows 10/11 and for macOS
 - **Vector graphics** export as PNG, not SVG (PDFium has no SVG output).
 - **Clipboard** holds one bitmap; several images are copied as HTML, which some programs ignore.
 - **OCR** is English only and runs at 300 DPI. A page counts as scanned when it has almost no text and
-  images cover over half of it; use "OCR page" otherwise.
+  images cover over half of it; use "Scan text" otherwise.
 - **Fonts** that a PDF does not embed are substituted from the operating system.
 - **XFA forms** (dynamic Adobe forms) are not supported.
 - **Damaged files:** repaired where possible, and reported. Some damage cannot be detected.

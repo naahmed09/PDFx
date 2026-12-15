@@ -6,37 +6,46 @@
   <title>PDFx</title>
   <link rel="stylesheet" href="/src/styles.css">
 </head>
-<body>
+<body class="nodoc">
   <header id="toolbar">
-    <button id="open" title="Open a PDF">Open…</button>
-    <span class="group">
-      <button id="prev" title="Previous page">‹</button>
-      <input id="pageno" inputmode="numeric" size="4" aria-label="Page number">
-      <span id="pagecount">/ 0</span>
-      <button id="next" title="Next page">›</button>
-    </span>
-    <span class="group">
-      <button id="zoomout" title="Zoom out">−</button>
-      <button id="zoomin" title="Zoom in">+</button>
-    </span>
-    <button id="region" title="Drag a box to copy or save part of the page" aria-pressed="false">Select region</button>
-    <button id="ocr" title="Recognize text on this page">OCR page</button>
-    <input id="search" type="search" placeholder="Search document" aria-label="Search document">
-    <span class="spacer"></span>
-    <button id="copysel">Copy selected</button>
-    <select id="format" aria-label="Export format">
-      <option value="zip">ZIP (everything + manifest)</option>
-      <option value="txt">TXT</option>
-      <option value="md">Markdown</option>
-      <option value="json">JSON</option>
-      <option value="csv">CSV</option>
-      <option value="xlsx">XLSX</option>
-      <option value="png">PNG images</option>
-      <option value="jpeg">JPEG images</option>
-      <option value="original">Original images and files</option>
-    </select>
-    <button id="exportsel">Export selected</button>
-    <button id="exportall" class="primary">Export all</button>
+    <div class="side">
+      <button id="open" class="ghost" title="Open a PDF"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2.5h8a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span>Open</span></button>
+      <span id="filename"></span>
+    </div>
+    <div class="middle doconly">
+      <span class="pill">
+        <button id="prev" title="Previous page">‹</button>
+        <input id="pageno" inputmode="numeric" size="3" aria-label="Page number">
+        <span id="pagecount">/ 0</span>
+        <button id="next" title="Next page">›</button>
+      </span>
+      <span class="pill">
+        <button id="zoomout" title="Zoom out">−</button>
+        <button id="zoomin" title="Zoom in">+</button>
+      </span>
+    </div>
+    <div class="side end doconly">
+      <input id="search" type="search" placeholder="Search" aria-label="Search document">
+      <button id="region" class="ghost" title="Drag a box to copy or save part of the page" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3"/></svg><span>Select area</span></button>
+      <button id="ocr" class="ghost" title="Recognize text on a scanned page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4M8 9.5h8M8 12.5h8M8 15.5h5"/></svg><span>Scan text</span></button>
+      <button id="exportbtn" class="primary" aria-haspopup="true" aria-expanded="false">Export</button>
+      <div id="exportmenu" hidden>
+        <label for="format">Format</label>
+        <select id="format" aria-label="Export format">
+          <option value="zip">Everything (ZIP)</option>
+          <option value="txt">Plain text</option>
+          <option value="md">Markdown</option>
+          <option value="json">JSON</option>
+          <option value="csv">CSV tables</option>
+          <option value="xlsx">Excel workbook</option>
+          <option value="png">Images as PNG</option>
+          <option value="jpeg">Images as JPEG</option>
+          <option value="original">Original images and files</option>
+        </select>
+        <button id="exportall" class="primary">Export all</button>
+        <button id="exportsel" disabled>Export selected</button>
+      </div>
+    </div>
   </header>
   <div id="progress" hidden>
     <progress id="bar" max="1" value="0"></progress>
@@ -47,7 +56,13 @@
   <main>
     <nav id="thumbs" aria-label="Page thumbnails"></nav>
     <section id="viewer">
-      <div id="empty"><h1>Drop a PDF here</h1><p>or press the Open button. Everything stays on this computer.</p></div>
+      <div id="empty">
+        <div class="badgeicon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h7l5 5v11a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM14 3v5h5M8.5 13h7M8.5 16.5h7"/></svg></div>
+        <h1>Drop a PDF here</h1>
+        <p>Copy or export its text, images and tables.</p>
+        <button id="openbig" class="primary">Choose a PDF…</button>
+        <p class="small">Everything stays on this computer.</p>
+      </div>
       <div id="sheet" hidden>
         <img id="pageimg" alt="">
         <div id="textlayer"></div>
@@ -63,6 +78,12 @@
     <aside>
       <div id="tabs" role="tablist"></div>
       <div id="panel" role="tabpanel"></div>
+      <div id="selbar" hidden>
+        <span id="selcount"></span>
+        <button id="copysel" class="primary">Copy selected</button>
+        <button id="selexport">Export…</button>
+        <button id="selclear" class="ghost">Clear</button>
+      </div>
     </aside>
   </main>
   <dialog id="password">

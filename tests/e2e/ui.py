@@ -43,7 +43,7 @@ class App:
     def ready(self):
         self.wait("return document.body.dataset.ready === 'true'")
     def tab(self, name):
-        self.js("[...document.querySelectorAll('#tabs button')].find(b => b.textContent === arguments[0]).click()", name)
+        self.js("[...document.querySelectorAll('#tabs button')].find(b => b.textContent === arguments[0]).click()", {"Attachments": "Files", "Metadata": "Info", "Other": "More"}.get(name, name))
     def button(self, text, scope="#panel"):
         self.js("[...document.querySelectorAll(arguments[0] + ' button')].find(b => b.textContent === arguments[1]).click()", scope, text)
     def panel(self):
@@ -146,7 +146,7 @@ def images_copy_and_save():
         png = clipboard("image/png")
         assert png[1:4] == b"PNG" and int.from_bytes(png[16:20], "big") == 200 and png[25] == 6, "not a 200px RGBA image"
         a.js("document.querySelectorAll('#panel input.pick')[0].click(); document.querySelectorAll('#panel input.pick')[1].click()")
-        a.button("Copy selected", "#toolbar")
+        a.button("Copy selected", "#selbar")
         time.sleep(0.5)
         assert clipboard("text/html").count(b"data:image/png") == 2
         a.js("document.getElementById('format').value = 'png'")
@@ -170,7 +170,7 @@ def tables_edit_and_regions():
         time.sleep(0.5)
         assert b"<td>Edited cell</td>" in clipboard("text/html")
         assert b"Edited cell\t12\t1.25" in clipboard("UTF8_STRING")
-        a.button("Select region", "#toolbar")
+        a.button("Select area", "#toolbar")
         a.drag(100, 540, 320, 645)
         a.wait("return !document.getElementById('regionmenu').hidden")
         a.button("Copy PNG", "#regionmenu")

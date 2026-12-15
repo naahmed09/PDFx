@@ -4,6 +4,7 @@ import { el, whenVisible } from "./dom";
 
 export const TABS = ["Text", "Images", "Tables", "Attachments", "Metadata", "Other"] as const;
 export type Tab = (typeof TABS)[number];
+const LABELS: Record<Tab, string> = { Text: "Text", Images: "Images", Tables: "Tables", Attachments: "Files", Metadata: "Info", Other: "More" };
 
 export interface Host {
   currentPage(): number;
@@ -15,10 +16,12 @@ const selected = new Map<string, ItemRef>();
 const key = (r: ItemRef) => `${r.kind}|${r.page ?? "-"}|${r.index ?? "-"}`;
 
 export const selection = {
+  onChange: (_count: number) => {},
   items: (): ItemRef[] => [...selected.values()],
   clear() {
     selected.clear();
     document.querySelectorAll<HTMLInputElement>("#panel input.pick").forEach((b) => (b.checked = false));
+    selection.onChange(0);
   },
   selectVisible() {
     document.querySelectorAll<HTMLInputElement>("#panel input.pick").forEach((b) => {
@@ -38,12 +41,12 @@ export class Panel {
 
   constructor(private root: HTMLElement, private tabBar: HTMLElement, private host: Host) {
     for (const name of TABS) {
-      tabBar.append(el("button", { textContent: name, role: "tab", onclick: () => this.show(name) }));
+      tabBar.append(el("button", { textContent: LABELS[name], role: "tab", onclick: () => this.show(name) }));
     }
   }
 
   reset() {
-    selected.clear();
+    selection.clear();
     this.data = { pages: [], orphans: [], objects: null, failures: [] };
     this.current = null;
     this.hits = null;
@@ -56,7 +59,7 @@ export class Panel {
   }
 
   render() {
-    for (const b of this.tabBar.children) b.setAttribute("aria-selected", String(b.textContent === this.tab && !this.hits));
+    for (const b of this.tabBar.children) b.setAttribute("aria-selected", String(b.textContent === LABELS[this.tab] && !this.hits));
     this.urls.forEach(URL.revokeObjectURL);
     this.urls = [];
     this.root.replaceChildren();
@@ -81,7 +84,11 @@ export class Panel {
       className: "pick",
       checked: selected.has(key(ref)),
       ariaLabel: "Select",
-      onchange: (e: Event) => ((e.target as HTMLInputElement).checked ? selected.set(key(ref), ref) : selected.delete(key(ref))),
+      onchange: (e: Event) => {
+        if ((e.target as HTMLInputElement).checked) selected.set(key(ref), ref);
+        else selected.delete(key(ref));
+        selection.onChange(selected.size);
+      },
     });
   }
 
@@ -90,7 +97,7 @@ export class Panel {
   }
 
   private empty(what: string) {
-    this.root.append(el("p", { className: "muted", textContent: what }));
+    this.root.append(el("p", { className: "muted blank", textContent: what }));
   }
 
   private pages(): PageData[] {
@@ -111,7 +118,7 @@ export class Panel {
     });
     const pages = this.wholeDocument ? this.pages() : this.current ? [this.current] : [];
     const refs: ItemRef[] = this.wholeDocument ? [{ kind: "text" }] : pages.map((p) => ({ kind: "text", page: p.index, index: 0 }));
-    this.root.append(el("div", { className: "actions" }, el("label", {}, toggle, " Whole document"), this.copyButton(pages.length ? refs : [], "Copy all")));
+    this.root.append(el("div", { className: "actions" }, el("label", {}, toggle, " All pages"), this.copyButton(pages.length ? refs : [], "Copy all")));
     if (!pages.length) return this.empty("No text yet.");
     for (const p of pages) {
       const title = el("span", {}, `Page ${p.index + 1} `);
@@ -138,7 +145,7 @@ export class Panel {
       const where = img.page === null ? "Not on a page" : `Page ${img.page + 1}`;
       const details = `${img.width}×${img.height} ${img.ext.toUpperCase()}${img.alpha ? ", transparent" : ""}`;
       const save = el("button", { textContent: "Save", onclick: () => this.host.report(api.export([ref], "original"), "Saved") });
-      grid.append(this.item(ref, where, preview, el("div", { className: "muted", textContent: details, title: img.note }), save));
+      grid.append(this.item(ref, where, preview, el("div", { className: "muted", textContent: details, title: img.note }), el("div", { className: "foot" }, save)));
     }
     this.root.append(grid);
   }
@@ -146,7 +153,7 @@ export class Panel {
   private tables() {
     const all = this.pages().flatMap((p) => p.tables.map((t, i) => ({ t, i })));
     this.root.append(el("div", { className: "actions" }, this.copyButton(all.length ? [{ kind: "table" }] : [], "Copy all")));
-    if (!all.length) return this.empty("No tables detected. Use “Select region”, drag around a table and choose “Detect table”.");
+    if (!all.length) return this.empty("No tables detected. Use “Select area”, drag around a table and choose “Detect table”.");
     for (const { t, i } of all) this.root.append(this.tableEditor(t, i));
   }
 
@@ -204,7 +211,7 @@ export class Panel {
     );
     draw();
     const title = el("span", { textContent: `Page ${table.page + 1}, ${table.method}`, onclick: () => this.host.goToPage(table.page) });
-    return this.item(ref, title, el("div", { className: "tablewrap" }, grid), tools);
+    return this.item(ref, title, el("div", { className: "tablewrap" }, grid), el("details", {}, el("summary", { textContent: "Fix rows and columns" }), tools));
   }
 
   private attachments() {
@@ -215,7 +222,7 @@ export class Panel {
       const ref: ItemRef = { kind: "attachment", index: i };
       const renamed = a.name !== a.original_name ? ` (stored in the PDF as “${a.original_name}”)` : "";
       const save = el("button", { textContent: "Save", onclick: () => this.host.report(api.export([ref], "original"), "Saved. The file was not opened.") });
-      this.root.append(this.item(ref, a.name, el("div", { className: "muted", textContent: `${a.size.toLocaleString()} bytes${renamed} ${a.description}` }), save));
+      this.root.append(this.item(ref, a.name, el("div", { className: "muted", textContent: `${a.size.toLocaleString()} bytes${renamed} ${a.description}` }), el("div", { className: "foot" }, save)));
     });
   }
 
